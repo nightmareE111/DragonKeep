@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090b12">
+    <title>DRAGONKEEP — A Living Dragon</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app">
+
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-icon">D</div>
+                <div>
+                    <h1>DRAGONKEEP</h1>
+                    <span>A LIVING DRAGON SIMULATOR</span>
+                </div>
+            </div>
+
+            <div class="save-status">
+                <span class="status-dot"></span>
+                WORLD SAVED
+            </div>
+        </header>
+
+        <main>
+
+            <section class="hero">
+                <div class="hero-label">
+                    <span class="live-dot"></span>
+                    YOUR DRAGON IS ALIVE
+                </div>
+
+                <h2>A little life.<br><span>A long legend.</span></h2>
+
+                <p>
+                    Deep beneath the mountains, something ancient is growing.
+                    Its story continues even when you leave.
+                </p>
+            </section>
+
+            <section class="game-layout">
+
+                <div class="cave-panel">
+
+                    <div class="cave-top">
+                        <span>THE UNDERGROUND SANCTUARY</span>
+                        <span id="weather">☾ NIGHT</span>
+                    </div>
+
+                    <div class="scene">
+                        <canvas id="dragonCanvas"
+                                width="160"
+                                height="120"></canvas>
+
+                        <div class="scene-name" id="sceneName">
+                            THE MYSTERIOUS EGG
+                        </div>
+
+                        <div class="scene-caption" id="sceneCaption">
+                            Something is sleeping inside...
+                        </div>
+                    </div>
+
+                    <div class="dragon-info">
+                        <div>
+                            <span class="small-label">CURRENT STAGE</span>
+                            <h2 id="stageName">Dragon Egg</h2>
+                        </div>
+
+                        <div class="age-display">
+                            <span class="small-label">AGE</span>
+                            <strong id="age">0d 0h 0m</strong>
+                        </div>
+                    </div>
+
+                    <div class="growth-section">
+                        <div class="progress-heading">
+                            <span>EVOLUTION PROGRESS</span>
+                            <strong id="growthPercent">0%</strong>
+                        </div>
+
+                        <div class="progress-track">
+                            <div id="growthBar"></div>
+                        </div>
+
+                        <div class="progress-footer">
+                            <span id="nextStage">Next: Baby Dragon</span>
+                            <span id="remaining">Calculating...</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <aside class="stats-panel">
+
+                    <div class="panel-heading">
+                        <h3>DRAGON STATUS</h3>
+                        <span>LIVE</span>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-heading">
+                            <span>HUNGER</span>
+                            <strong id="hungerValue">100%</strong>
+                        </div>
+                        <div class="stat-track">
+                            <div id="hungerBar" class="hunger-fill"></div>
+                        </div>
+                        <p id="hungerText">Your dragon is full.</p>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-heading">
+                            <span>HAPPINESS</span>
+                            <strong id="happinessValue">100%</strong>
+                        </div>
+                        <div class="stat-track">
+                            <div id="happinessBar" class="happiness-fill"></div>
+                        </div>
+                        <p id="happinessText">Your dragon is happy.</p>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-heading">
+                            <span>EXPERIENCE</span>
+                            <strong id="xpValue">0 XP</strong>
+                        </div>
+                        <div class="stat-track">
+                            <div id="xpBar" class="xp-fill"></div>
+                        </div>
+                        <p>Every interaction builds experience.</p>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <h3 class="actions-heading">CARE FOR YOUR DRAGON</h3>
+
+                    <div class="actions">
+                        <button id="feedBtn" class="action-btn feed-btn">
+                            <span>🍖</span>
+                            <div>
+                                <strong>FEED</strong>
+                                <small>Give your dragon food</small>
+                            </div>
+                        </button>
+
+                        <button id="petBtn" class="action-btn pet-btn">
+                            <span>♡</span>
+                            <div>
+                                <strong>INTERACT</strong>
+                                <small>Make your dragon happy</small>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div id="message" class="message">
+                        Your dragon awaits your care.
+                    </div>
+
+                </aside>
+
+            </section>
+
+            <section class="evolution-panel">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="small-label">THE JOURNEY</span>
+                        <h2>Evolution Timeline</h2>
+                    </div>
+                    <span class="timeline-count">5 STAGES</span>
+                </div>
+
+                <div class="timeline" id="timeline">
+
+                    <div class="timeline-stage" data-stage="0">
+                        <div class="timeline-icon">🥚</div>
+                        <strong>Egg</strong>
+                        <small>Beginning</small>
+                    </div>
+
+                    <div class="timeline-line"></div>
+
+                    <div class="timeline-stage" data-stage="1">
+                        <div class="timeline-icon">🐉</div>
+                        <strong>Baby</strong>
+                        <small>First steps</small>
+                    </div>
+
+                    <div class="timeline-line"></div>
+
+                    <div class="timeline-stage" data-stage="2">
+                        <div class="timeline-icon">🐲</div>
+                        <strong>Young</strong>
+                        <small>Growing up</small>
+                    </div>
+
+                    <div class="timeline-line"></div>
+
+                    <div class="timeline-stage" data-stage="3">
+                        <div class="timeline-icon">🐲</div>
+                        <strong>Adult</strong>
+                        <small>Full power</small>
+                    </div>
+
+                    <div class="timeline-line"></div>
+
+                    <div class="timeline-stage" data-stage="4">
+                        <div class="timeline-icon">👑</div>
+                        <strong>Ancient</strong>
+                        <small>Living legend</small>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <section class="bottom-grid">
+
+                <div class="info-card">
+                    <span class="small-label">YOUR DRAGON</span>
+                    <h3 id="dragonName">Ember</h3>
+                    <p>Every dragon has its own journey. Keep yours alive and watch its story unfold.</p>
+                </div>
+
+                <div class="info-card">
+                    <span class="small-label">WORLD TIME</span>
+                    <h3 id="worldTime">00:00:00</h3>
+                    <p>The cave never sleeps. Time keeps moving, even when you are away.</p>
+                </div>
+
+                <div class="info-card">
+                    <span class="small-label">TOTAL EXPERIENCE</span>
+                    <h3 id="totalXP">0 XP</h3>
+                    <p>Your dragon remembers every moment you spend together.</p>
+                </div>
+
+            </section>
+
+            <footer>
+                <div class="footer-brand">DRAGONKEEP</div>
+                <p>A tiny world that never stops growing.</p>
+                <div class="footer-actions">
+                    <button id="speedBtn">⚡ FAST MODE: OFF</button>
+                    <button id="resetBtn">RESET WORLD</button>
+                </div>
+                <small>MADE WITH CODE · GROWTH CARD PROJECT</small>
+            </footer>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

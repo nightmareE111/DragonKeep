@@ -1,207 +1,57 @@
 (() => {
-  "use strict";
-  const KEY = "dragonkeep_save_v2";
-  const OLD_KEY = "dragonkeep_save_v1";
-  const NORMAL_GROWTH_SECONDS = 14 * 86400;
-  const FAST_GROWTH_SECONDS = 120;
-  const STAGES = [
-    { name: "Egg", title: "The mysterious egg", line: "A quiet warmth pulses beneath the shell.", at: 0 },
-    { name: "Baby", title: "Baby dragon", line: "A pair of curious eyes watches the cave.", at: 0.08 },
-    { name: "Young", title: "Young dragon", line: "Small wings are learning what they are for.", at: 0.22 },
-    { name: "Adult", title: "Adult dragon", line: "The cave feels a little smaller now.", at: 0.48 },
-    { name: "Ancient", title: "Ancient dragon", line: "Old as the mountain. Still fond of company.", at: 0.75 }
-  ];
-  const $ = id => document.getElementById(id);
-  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-  const status = document.querySelector(".save-status");
-
-  function freshSave() {
-    const now = Date.now();
-    return { version: 2, ageSeconds: 0, lastUpdateAt: now, fastMode: false,
-      hunger: 100, happiness: 100, lastNeedsAt: now, xp: 0, name: "Ember" };
-  }
-  function loadSave() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const s = JSON.parse(raw);
-        if (s && s.version === 2 && Number.isFinite(s.ageSeconds) && Number.isFinite(s.lastUpdateAt)) {
-          return { ...freshSave(), ...s, ageSeconds: Math.max(0, s.ageSeconds),
-            hunger: clamp(Number(s.hunger) || 0, 0, 100), happiness: clamp(Number(s.happiness) || 0, 0, 100),
-            xp: Math.max(0, Number(s.xp) || 0), fastMode: Boolean(s.fastMode),
-            name: typeof s.name === "string" && s.name.trim() ? s.name.slice(0, 18) : "Ember" };
-        }
-      }
-      const oldRaw = localStorage.getItem(OLD_KEY);
-      if (oldRaw) {
-        const old = JSON.parse(oldRaw);
-        if (old && Number.isFinite(old.plantedAt)) {
-          const duration = old.fastMode ? FAST_GROWTH_SECONDS : NORMAL_GROWTH_SECONDS;
-          const progress = clamp((Date.now() - old.plantedAt) / 1000 / duration, 0, 1);
-          const migrated = freshSave();
-          migrated.ageSeconds = progress * NORMAL_GROWTH_SECONDS;
-          migrated.fastMode = Boolean(old.fastMode);
-          migrated.xp = Math.max(0, Number(old.xp) || 0);
-          migrated.name = typeof old.name === "string" ? old.name : "Ember";
-          return migrated;
-        }
-      }
-    } catch (error) { console.warn("DragonKeep save could not be read; starting a fresh save.", error); }
-    return freshSave();
-  }
-
-  let dragon = loadSave();
-  function save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(dragon));
-      if (status) status.innerHTML = '<span class="status-dot"></span> WORLD SAVED';
-    } catch (error) {
-      if (status) status.textContent = "SAVE UNAVAILABLE";
-      console.warn("DragonKeep could not save progress.", error);
+  'use strict';
+  const KEY='dragonkeep_save_v3', DAY=86400, NORMAL=14*DAY, FAST=120;
+  const stages=[{at:0,name:'The egg',line:'A little warmth. A very long wait.'},{at:.08,name:'A hatchling',line:'A tiny heartbeat answers from inside.'},{at:.22,name:'A young dragon',line:'The cave is not quite so quiet now.'},{at:.48,name:'A grown dragon',line:'The old stones remember its footsteps.'},{at:.75,name:'An ancient dragon',line:'A legend, still at home in its little cave.'}];
+  const $=id=>document.getElementById(id), clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const fresh=()=>({age:0,last:Date.now(),fast:false});
+  function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Number.isFinite(s.age)&&Number.isFinite(s.last))return{age:Math.max(0,s.age),last:s.last,fast:!!s.fast};const old=JSON.parse(localStorage.getItem('dragonkeep_save_v2'));if(old&&Number.isFinite(old.ageSeconds)&&Number.isFinite(old.lastUpdateAt)){const now=Date.now(),dt=clamp((now-old.lastUpdateAt)/1000,0,30*DAY),fast=!!old.fastMode;return{age:Math.max(0,old.ageSeconds+dt*(fast?NORMAL/FAST:1)),last:now,fast};}}catch(e){}return fresh();}
+  let save=load(), lastStage=-1, dirty=false, lastSavedAt=Date.now();
+  function accrue(){const now=Date.now(),dt=clamp((now-save.last)/1000,0,30*DAY);save.age+=dt*(save.fast?NORMAL/FAST:1);save.last=now;dirty=true;}
+  const progress=()=>clamp(save.age/NORMAL,0,1);
+  function stageIndex(){let n=0;for(let i=0;i<stages.length;i++)if(progress()>=stages[i].at)n=i;return n;}
+  function fmt(s){const d=Math.floor(s/DAY),h=Math.floor(s%DAY/3600),m=Math.floor(s%3600/60);return `${d}d ${h}h ${m}m`;}
+  function saveNow(){try{localStorage.setItem(KEY,JSON.stringify(save));$('saveState').textContent='WORLD SAVED';dirty=false;lastSavedAt=Date.now();}catch(e){$('saveState').textContent='SAVE UNAVAILABLE';}}
+  function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
+  function polygon(c,points,color){c.fillStyle=color;c.beginPath();c.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);c.closePath();c.fill();}
+  function drawCave(stage){
+    const c=$('cave').getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,320,180);
+    rect(c,0,0,320,180,'#211e1a');
+    polygon(c,[[0,0],[320,0],[320,40],[296,34],[276,47],[253,31],[225,43],[205,27],[178,42],[154,24],[130,39],[102,25],[79,43],[55,29],[31,45],[0,34]],'#302a23');
+    polygon(c,[[0,0],[66,0],[54,21],[42,41],[35,72],[19,94],[0,102]],'#393126');
+    polygon(c,[[320,0],[263,0],[276,20],[285,49],[294,73],[320,91]],'#393126');
+    polygon(c,[[0,180],[0,143],[29,133],[53,145],[81,136],[104,150],[134,139],[160,150],[190,137],[217,148],[246,135],[275,146],[299,132],[320,144],[320,180]],'#44382a');
+    polygon(c,[[0,180],[0,164],[56,151],[105,162],[159,151],[215,164],[268,151],[320,163],[320,180]],'#594632');
+    // Stone seams and a few deliberate mineral flecks; no particle loop or animation.
+    [[17,58,17,3],[31,92,11,3],[274,71,19,3],[287,105,13,3],[76,35,10,3],[220,51,13,3],[115,157,16,2],[240,158,14,2]].forEach(([x,y,w,h])=>rect(c,x,y,w,h,'#514536'));
+    rect(c,44,119,3,9,'#8d7752');rect(c,48,126,3,5,'#8d7752');rect(c,265,119,3,8,'#9a8055');rect(c,269,124,3,5,'#9a8055');
+    // Nest: small, quiet, and deliberately secondary to the cave.
+    polygon(c,[[120,145],[127,133],[140,128],[159,128],[175,135],[184,145],[177,151],[127,151]],'#6a4c32');
+    [[126,140,14,3],[139,134,22,3],[158,139,20,3],[132,146,39,3],[145,130,15,2]].forEach(([x,y,w,h])=>rect(c,x,y,w,h,'#98704a'));
+    if(stage===0){
+      // One small egg, only 12 pixels wide.
+      rect(c,149,123,22,22,'#382b22');rect(c,153,119,14,29,'#9c7647');rect(c,151,124,18,18,'#c7a36b');rect(c,154,121,12,23,'#dfc18a');rect(c,156,123,5,3,'#f0d9a7');rect(c,152,132,3,4,'#987044');rect(c,165,136,2,3,'#987044');
+    }else{
+      // Compact hatchling silhouette, still pixel-first and intentionally simple.
+      const s=stage>=3?1.25:stage>=2?1.05:.8;c.save();c.translate(160,145);c.scale(s,s);c.translate(-160,-145);
+      rect(c,146,131,29,13,'#58745b');rect(c,151,125,20,12,'#73916a');rect(c,165,120,13,11,'#73916a');rect(c,175,125,7,5,'#73916a');
+      rect(c,151,141,6,7,'#405b4b');rect(c,169,141,6,7,'#405b4b');rect(c,178,123,2,2,'#e7c779');
+      polygon(c,[[148,133],[137,121],[143,139]],'#486650');rect(c,155,124,3,2,'#a9b887');c.restore();
     }
+    rect(c,0,174,320,6,'#241f19');
   }
-  function updateElapsed() {
-    const now = Date.now();
-    const elapsed = clamp((now - dragon.lastUpdateAt) / 1000, 0, 2592000);
-    dragon.ageSeconds += elapsed * (dragon.fastMode ? NORMAL_GROWTH_SECONDS / FAST_GROWTH_SECONDS : 1);
-    const needsElapsed = clamp((now - dragon.lastNeedsAt) / 1000, 0, 2592000);
-    dragon.hunger = clamp(dragon.hunger - needsElapsed / 28800 * 100, 0, 100);
-    dragon.happiness = clamp(dragon.happiness - needsElapsed / 43200 * 100, 0, 100);
-    dragon.lastUpdateAt = now;
-    dragon.lastNeedsAt = now;
-    save();
+  function render(force=false){
+    const p=progress(),i=stageIndex(),next=stages[i+1];
+    $('stage').textContent=stages[i].name;$('sceneLine').textContent=stages[i].line;
+    $('age').textContent=fmt(save.age);$('percent').textContent=Math.floor(p*100)+'%';$('bar').style.width=(p*100)+'%';
+    $('next').textContent=next?'Next: '+next.name:'The legend is complete';$('left').textContent=next?fmt(Math.max(0,next.at*NORMAL-save.age)):'100%';
+    $('fast').setAttribute('aria-pressed',String(save.fast));$('fastLabel').textContent=save.fast?'ON':'OFF';
+    if(force||i!==lastStage){drawCave(i);lastStage=i;}
   }
-  const growth = () => clamp(dragon.ageSeconds / NORMAL_GROWTH_SECONDS, 0, 1);
-  function stageIndex() {
-    let index = 0;
-    STAGES.forEach((stage, i) => { if (growth() >= stage.at) index = i; });
-    return index;
-  }
-  function formatAge(seconds) {
-    const days = Math.floor(seconds / 86400), hours = Math.floor(seconds % 86400 / 3600);
-    const minutes = Math.floor(seconds % 3600 / 60);
-    return days + "d " + hours + "h " + minutes + "m";
-  }
-  function setMessage(text) { $("message").textContent = text; }
-
-  function drawDragon() {
-    const canvas = $("dragonCanvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height, t = Date.now() / 1000;
-    const stage = stageIndex();
-    ctx.clearRect(0, 0, w, h); ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#111923"; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#18232b"; ctx.fillRect(0, 0, w, 77);
-    ctx.fillStyle = "#202d34";
-    for (let x = 0; x < w; x += 16) {
-      ctx.fillRect(x, 0, 8, 7 + ((x * 7) % 13));
-      ctx.fillRect(x + 8, 69 + ((x * 3) % 9), 8, 8);
-    }
-    ctx.fillStyle = "#35403b"; ctx.fillRect(0, 91, w, 29);
-    ctx.fillStyle = "#59604b"; ctx.fillRect(0, 91, w, 3);
-    ctx.fillStyle = "#26343a";
-    [[12,88],[28,97],[48,91],[116,95],[143,87]].forEach(([x,y]) => ctx.fillRect(x,y,5,3));
-    [[19,61],[137,54],[151,77]].forEach(([x,y], i) => {
-      ctx.fillStyle = i === 1 ? "#9a8ac0" : "#76a9a0";
-      ctx.fillRect(x,y,3,8); ctx.fillRect(x-2,y+3,7,3);
-      ctx.fillStyle = "#c0c7a0"; ctx.fillRect(x+1,y+1,1,3);
-    });
-    ctx.fillStyle = "#49352c"; ctx.fillRect(54,83,53,10);
-    ctx.fillStyle = "#75503a"; ctx.fillRect(60,85,40,4);
-    for (let i=0;i<7;i++) {
-      const x=(i*29+Math.floor(t*(i%2?5:3)))%w, y=22+((i*19+Math.floor(t*4))%55);
-      ctx.fillStyle=i%3===0?"#d5ad70":"#78938b"; ctx.fillRect(x,y,1,1);
-    }
-    ctx.save(); ctx.translate(0, Math.sin(t*2.1)*(stage===0?.5:1.5));
-    if (stage===0) {
-      ctx.fillStyle="#493c38"; ctx.fillRect(65,57,30,30);
-      ctx.fillStyle="#b98b59"; ctx.fillRect(69,52,22,38); ctx.fillRect(66,60,28,24);
-      ctx.fillStyle="#e0bd7d"; ctx.fillRect(71,56,17,27);
-      ctx.fillStyle="#8e674d"; [[72,63],[84,72],[75,79],[87,61]].forEach(([x,y])=>ctx.fillRect(x,y,2,2));
-      ctx.fillStyle="#f1d69a"; ctx.fillRect(75,56,5,2);
-    } else {
-      const scale=[0,.65,.86,1.12,1.22][stage], body=stage>=3?"#547d69":"#6f9b78";
-      const shade=stage>=3?"#355a50":"#476f61", wing=stage>=4?"#8b7898":"#527568";
-      ctx.translate(80,88); ctx.scale(scale,scale); ctx.translate(-80,-88);
-      ctx.fillStyle=shade; ctx.fillRect(57,72,16,8); ctx.fillRect(50,68,10,5); ctx.fillRect(46,65,7,4);
-      ctx.fillStyle=body; ctx.fillRect(65,65,31,19); ctx.fillRect(72,59,22,13);
-      ctx.fillStyle="#8eae83"; ctx.fillRect(72,76,18,6);
-      ctx.fillStyle=shade; ctx.fillRect(69,82,8,7); ctx.fillRect(88,81,8,8);
-      ctx.fillStyle="#d3b68a"; ctx.fillRect(69,87,3,2); ctx.fillRect(91,87,3,2);
-      ctx.fillStyle=body; ctx.fillRect(86,54,13,19); ctx.fillRect(91,48,15,13);
-      ctx.fillRect(101,53,10,7); ctx.fillRect(106,57,7,4);
-      ctx.fillStyle="#d7c39a"; ctx.fillRect(92,43,3,8); ctx.fillRect(90,41,3,3);
-      ctx.fillRect(101,44,3,7); ctx.fillRect(103,42,3,3);
-      ctx.fillStyle="#171d20"; ctx.fillRect(103,51,3,3);
-      ctx.fillStyle="#e6bd63"; ctx.fillRect(104,51,1,2);
-      ctx.fillStyle="#b4c08c"; ctx.fillRect(108,59,3,1);
-      ctx.fillStyle=wing;
-      if(stage===1) {
-        ctx.fillRect(57,59,15,10); ctx.fillRect(54,55,5,7);
-        ctx.fillStyle="#8eb08a"; ctx.fillRect(62,62,8,4);
-      } else {
-        ctx.fillRect(54,49,24,22); ctx.fillRect(48,46,8,10);
-        ctx.fillRect(59,43,5,9); ctx.fillRect(70,46,5,8);
-        ctx.fillStyle=shade; ctx.fillRect(58,53,16,13);
-        ctx.fillStyle=body; ctx.fillRect(59,54,3,10); ctx.fillRect(66,50,3,13);
-      }
-      if(stage===4) {
-        ctx.fillStyle="#d8c18b"; ctx.fillRect(88,39,3,7); ctx.fillRect(86,37,3,3);
-        ctx.fillRect(106,40,3,7); ctx.fillRect(108,38,3,3);
-        ctx.fillRect(77,69,3,3); ctx.fillRect(84,73,3,3);
-      }
-      if(stage===1 && Math.sin(t*3)>.85) { ctx.fillStyle="#f0d68e"; ctx.fillRect(114,55,2,2); }
-    }
-    ctx.restore();
-  }
-
-  function render() {
-    const progress=growth(), index=stageIndex(), stage=STAGES[index], next=STAGES[index+1];
-    $("stageName").textContent=stage.title; $("sceneName").textContent=stage.title.toUpperCase();
-    $("sceneCaption").textContent=stage.line; $("age").textContent=formatAge(dragon.ageSeconds);
-    $("growthPercent").textContent=Math.floor(progress*100)+"%"; $("growthBar").style.width=(progress*100)+"%";
-    $("nextStage").textContent=next?"Next: "+next.name+" Dragon":"Final form reached";
-    $("remaining").textContent=next?formatAge(Math.max(0,next.at*NORMAL_GROWTH_SECONDS-dragon.ageSeconds))+" to go":"The legend is complete";
-    $("hungerValue").textContent=Math.round(dragon.hunger)+"%"; $("hungerBar").style.width=dragon.hunger+"%";
-    $("happinessValue").textContent=Math.round(dragon.happiness)+"%"; $("happinessBar").style.width=dragon.happiness+"%";
-    $("xpValue").textContent=Math.floor(dragon.xp)+" XP"; $("xpBar").style.width=(dragon.xp%100)+"%";
-    $("totalXP").textContent=Math.floor(dragon.xp)+" XP"; $("dragonName").textContent=dragon.name;
-    $("worldTime").textContent=formatAge(dragon.ageSeconds);
-    $("speedBtn").textContent="FAST MODE: "+(dragon.fastMode?"ON":"OFF");
-    $("speedBtn").setAttribute("aria-pressed",String(dragon.fastMode));
-    document.querySelectorAll(".timeline-stage").forEach((el,i)=>{
-      el.classList.toggle("unlocked",i<=index); el.classList.toggle("current",i===index);
-    });
-    $("hungerText").textContent=dragon.hunger<25?"A rumbling stomach. Time for a snack.":dragon.hunger<60?"Your dragon could eat soon.":"Your dragon is well fed.";
-    $("happinessText").textContent=dragon.happiness<25?"It seems a little lonely.":dragon.happiness<60?"A little attention would help.":"Your dragon is in good spirits.";
-    drawDragon();
-  }
-
-  function act(kind) {
-    updateElapsed();
-    if(kind==="feed") {
-      if(dragon.hunger>=98) { setMessage(dragon.name+" is full. Save the snack for later."); return; }
-      dragon.hunger=clamp(dragon.hunger+34,0,100); dragon.happiness=clamp(dragon.happiness+3,0,100);
-      dragon.xp+=2; setMessage(dragon.name+" happily crunches a cave beetle. Lovely.");
-    } else {
-      dragon.happiness=clamp(dragon.happiness+22,0,100); dragon.xp+=4;
-      setMessage(dragon.name+" leans into your hand. It knows you.");
-    }
-    dragon.lastNeedsAt=Date.now(); save(); render();
-  }
-  $("feedBtn").addEventListener("click",()=>act("feed"));
-  $("petBtn").addEventListener("click",()=>act("pet"));
-  $("speedBtn").addEventListener("click",()=>{
-    updateElapsed();
-    dragon.fastMode=!dragon.fastMode; save(); render();
-    setMessage(dragon.fastMode?"Fast Mode is on. Time moves quickly for testing.":"Back to the usual pace. Your progress is safe.");
-  });
-  $("resetBtn").addEventListener("click",()=>{
-    if(!window.confirm("Start a new life for your dragon? This will erase the saved world.")) return;
-    dragon=freshSave(); save(); render(); setMessage("A new egg rests in the quiet of the cave.");
-  });
-  updateElapsed(); render();
-  setInterval(()=>{updateElapsed();render();},1000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){updateElapsed();render();}});
-  window.addEventListener("beforeunload",save);
+  $('fast').addEventListener('click',()=>{accrue();save.fast=!save.fast;saveNow();render(true);});
+  $('reset').addEventListener('click',()=>{if(!confirm('Start again with a new egg? Your current cave save will be replaced.'))return;save=fresh();saveNow();render(true);});
+  accrue();render(true);saveNow();
+  // Update text once a second; the canvas is redrawn only when the life stage changes.
+  setInterval(()=>{accrue();render();if(dirty&&Date.now()-lastSavedAt>=10000)saveNow();},1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){accrue();render();saveNow();}});
+  window.addEventListener('pagehide',saveNow);
 })();
